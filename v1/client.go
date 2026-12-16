@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const Version = "v0.4.0"
+const Version = "v0.5.0"
 const tagName = "form"
 const rateLimitStatusCode = 429
 
