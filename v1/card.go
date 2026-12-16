@@ -45,6 +45,7 @@ type CardResponse struct {
 	Email              *string           `json:"email"`
 	Phone              *string           `json:"phone"`
 	IsJP               *bool             `json:"is_jp"`
+	Funding            *string           `json:"funding"`
 
 	customerID string
 	service    *Service

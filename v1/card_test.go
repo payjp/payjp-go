@@ -69,7 +69,8 @@ var cardUpdateResponseJSON = []byte(`
   "object": "card",
   "email": "liveaccount@example.com",
   "phone": "+81301234567",
-  "is_jp": true
+  "is_jp": true,
+  "funding": "debit"
 }`)
 
 var deleteResponseJSONStr = `
@@ -101,6 +102,7 @@ func TestParseCardResponseJSON(t *testing.T) {
 	assert.Equal(t, "liveaccount@example.com", *card.Email)
 	assert.Equal(t, "+81301234567", *card.Phone)
 	assert.Equal(t, true, *card.IsJP)
+	assert.Equal(t, "debit", *card.Funding)
 }
 
 func TestCustomerAddCardToken(t *testing.T) {
@@ -464,6 +466,87 @@ func TestCardResponseIsJP(t *testing.T) {
 				assert.Equal(t, *tt.wantIsJP, *card.IsJP)
 			} else {
 				assert.Nil(t, card.IsJP)
+			}
+		})
+	}
+}
+
+func TestCardResponseFunding(t *testing.T) {
+	debit := "debit"
+	prepaid := "prepaid"
+	tests := []struct {
+		name        string
+		json        string
+		wantFunding *string
+	}{
+		{
+			name: "funding is debit for debit card",
+			json: `{
+				"object": "card",
+				"id": "car_test",
+				"created": 1433127983,
+				"brand": "Visa",
+				"last4": "4242",
+				"exp_month": 2,
+				"exp_year": 2020,
+				"fingerprint": "e1d8225886e3a7211127df751c86787f",
+				"name": "PAY TARO",
+				"livemode": false,
+				"funding": "debit"
+			}`,
+			wantFunding: &debit,
+		},
+		{
+			name: "funding is prepaid for prepaid card",
+			json: `{
+				"object": "card",
+				"id": "car_test",
+				"created": 1433127983,
+				"brand": "Visa",
+				"last4": "4242",
+				"exp_month": 2,
+				"exp_year": 2020,
+				"fingerprint": "e1d8225886e3a7211127df751c86787f",
+				"name": "PAY TARO",
+				"livemode": false,
+				"funding": "prepaid"
+			}`,
+			wantFunding: &prepaid,
+		},
+		{
+			name: "funding is null for other or undetermined card",
+			json: `{
+				"object": "card",
+				"id": "car_test",
+				"created": 1433127983,
+				"brand": "Visa",
+				"last4": "4242",
+				"exp_month": 2,
+				"exp_year": 2020,
+				"fingerprint": "e1d8225886e3a7211127df751c86787f",
+				"name": "PAY TARO",
+				"livemode": false,
+				"funding": null
+			}`,
+			wantFunding: nil,
+		},
+		{
+			name:        "funding is absent for backward compatibility",
+			json:        cardResponseJSONStr,
+			wantFunding: nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			card := &CardResponse{}
+			err := json.Unmarshal([]byte(tt.json), card)
+
+			assert.NoError(t, err)
+			if tt.wantFunding != nil {
+				assert.NotNil(t, card.Funding)
+				assert.Equal(t, *tt.wantFunding, *card.Funding)
+			} else {
+				assert.Nil(t, card.Funding)
 			}
 		})
 	}
